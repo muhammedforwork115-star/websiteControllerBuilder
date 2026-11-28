@@ -1,0 +1,73 @@
+name: Windows 10 x64 Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Locate Flutter project
+        id: locate
+        shell: pwsh
+        run: |
+          $project = Get-ChildItem `
+            -Path $env:GITHUB_WORKSPACE `
+            -Filter pubspec.yaml `
+            -Recurse `
+            -File |
+            Where-Object {
+              $_.FullName -notmatch '\\(build|\.dart_tool|\.git)\\'
+            } |
+            Sort-Object { $_.FullName.Length } |
+            Select-Object -First 1
+
+          if (-not $project) {
+            Write-Error "pubspec.yaml was not found in the repository."
+            exit 1
+          }
+
+          $projectPath = [System.IO.Path]::GetRelativePath(
+            $env:GITHUB_WORKSPACE,
+            $project.DirectoryName
+          )
+
+          if ([string]::IsNullOrWhiteSpace($projectPath)) {
+            $projectPath = "."
+          }
+
+          "project_path=$projectPath" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Flutter project found at: $projectPath"
+
+      - name: Generate Windows desktop files
+        run: flutter create --platforms=windows .
+        working-directory: ${{ steps.locate.outputs.project_path }}
+
+      - name: Install dependencies
+        run: flutter pub get
+        working-directory: ${{ steps.locate.outputs.project_path }}
+
+      - name: Build Windows x64 Release
+        run: flutter build windows --release
+        working-directory: ${{ steps.locate.outputs.project_path }}
+
+      - name: Upload Windows 10 x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-controller-windows-10-x64
+          path: ${{ github.workspace }}/${{ steps.locate.outputs.project_path }}/build/windows/x64/runner/Release/
+          if-no-files-found: error
