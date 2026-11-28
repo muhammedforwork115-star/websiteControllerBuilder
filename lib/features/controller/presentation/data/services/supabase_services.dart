@@ -15,7 +15,7 @@ class SupabaseServices {
 
   final Dio _dio = Dio();
   static Future<void> supabaseIntial() async {
-    Supabase.initialize(
+    await Supabase.initialize(
       url: HelperConstants.supabaseUrl,
       publishableKey: HelperConstants.supabaseKey,
     );
@@ -51,37 +51,33 @@ class SupabaseServices {
   }
 
   // ============================================================
-  // CATEGORIES STREAM
+  // CATEGORIES
   // ============================================================
 
-  Stream<Either<Failure, List<WebCategoryModel>>> getCategories() async* {
+  Future<Either<Failure, List<WebCategoryModel>>> getCategories() async {
     try {
-      await for (final rows
-          in _supabase.from('categories').stream(primaryKey: ['category_id'])) {
-        yield Right(rows.map((e) => WebCategoryModel.fromJson(e)).toList());
-      }
+      final rows = await _supabase.from('categories').select();
+      return Right(rows.map(WebCategoryModel.fromJson).toList());
     } catch (e) {
-      yield Left(Failure(errMessage: e.toString()));
+      return Left(Failure(errMessage: e.toString()));
     }
   }
 
   // ============================================================
-  // PRODUCTS STREAM
+  // PRODUCTS
   // ============================================================
 
-  Stream<Either<Failure, List<WebProductModel>>> getProductsByCategory(
+  Future<Either<Failure, List<WebProductModel>>> getProductsByCategory(
     String categoryId,
-  ) async* {
+  ) async {
     try {
-      await for (final rows
-          in _supabase
-              .from('products')
-              .stream(primaryKey: ['id'])
-              .eq('category_id', categoryId)) {
-        yield Right(rows.map((e) => WebProductModel.fromJson(e)).toList());
-      }
+      final rows = await _supabase
+          .from('products')
+          .select()
+          .eq('category_id', categoryId);
+      return Right(rows.map(WebProductModel.fromJson).toList());
     } catch (e) {
-      yield Left(Failure(errMessage: e.toString()));
+      return Left(Failure(errMessage: e.toString()));
     }
   }
 

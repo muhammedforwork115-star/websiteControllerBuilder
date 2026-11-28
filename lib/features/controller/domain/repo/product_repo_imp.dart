@@ -140,20 +140,20 @@ class ProductRepoImp implements WebProductRepository {
   }
 
   // ============================================================
-  // CATEGORIES STREAM
+  // CATEGORIES
   // ============================================================
 
   @override
-  Stream<Either<Failure, List<WebCategoryModel>>> fetchCategories() {
+  Future<Either<Failure, List<WebCategoryModel>>> fetchCategories() {
     return _supabaseServices.getCategories();
   }
 
   // ============================================================
-  // PRODUCTS STREAM
+  // PRODUCTS
   // ============================================================
 
   @override
-  Stream<Either<Failure, List<WebProductModel>>> getProductsByCategory(
+  Future<Either<Failure, List<WebProductModel>>> getProductsByCategory(
     String categoryId,
   ) {
     return _supabaseServices.getProductsByCategory(categoryId);

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dartz/dartz.dart';
 import 'package:website_controller/features/controller/presentation/data/model/web_product_model.dart';
 import 'package:website_controller/core/failure/failure.dart';
@@ -13,7 +11,33 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
 
   final ProductRepoImp _productRepoImp;
 
-  StreamSubscription<Either<Failure, List<WebProductModel>>>? _subscription;
+  String? _selectedCategoryId;
+  int _fetchGeneration = 0;
+
+  Future<void> _refreshProducts() async {
+    final categoryId = _selectedCategoryId;
+    if (categoryId != null) {
+      await fetchProducts(categoryId);
+    }
+  }
+
+  Future<void> _emitResultAndRefresh<T>(
+    Either<Failure, T> result,
+    void Function(T value) onSuccess,
+  ) async {
+    await result.fold<Future<void>>(
+      (failure) async {
+        if (!isClosed) {
+          emit(WebsiteProductFailure(failure: failure));
+        }
+      },
+      (value) async {
+        if (isClosed) return;
+        onSuccess(value);
+        await _refreshProducts();
+      },
+    );
+  }
 
   // ============================================================
   // INSERT PRODUCT
@@ -24,10 +48,7 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
 
     final result = await _productRepoImp.insertProduct(product: product);
 
-    result.fold(
-      (failure) => emit(WebsiteProductFailure(failure: failure)),
-      (_) => emit(WebsiteProductInserted()),
-    );
+    await _emitResultAndRefresh(result, (_) => emit(WebsiteProductInserted()));
   }
 
   // ============================================================
@@ -59,23 +80,18 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
   // FETCH PRODUCTS
   // ============================================================
 
-  void fetchProducts(String categoryId) {
+  Future<void> fetchProducts(String categoryId) async {
+    _selectedCategoryId = categoryId;
+    final generation = ++_fetchGeneration;
     emit(WebsiteProductLoading());
 
-    _subscription?.cancel();
+    final result = await _productRepoImp.getProductsByCategory(categoryId);
+    if (isClosed || generation != _fetchGeneration) return;
 
-    _subscription = _productRepoImp.getProductsByCategory(categoryId).listen((
-      result,
-    ) {
-      result.fold(
-        (failure) {
-          emit(WebsiteProductFailure(failure: failure));
-        },
-        (products) {
-          emit(WebsiteProductLoadState(products: products));
-        },
-      );
-    });
+    result.fold(
+      (failure) => emit(WebsiteProductFailure(failure: failure)),
+      (products) => emit(WebsiteProductLoadState(products: products)),
+    );
   }
 
   // ============================================================
@@ -140,13 +156,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
       productName,
     );
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (imageUrls) {
-        emit(WebsiteProductImagesAdded(imageUrls));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (imageUrls) => emit(WebsiteProductImagesAdded(imageUrls)),
     );
   }
 
@@ -171,13 +183,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
       productName: productName,
     );
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (remainingImages) {
-        emit(WebsiteProductImagesDeleted(remainingImages));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (remainingImages) => emit(WebsiteProductImagesDeleted(remainingImages)),
     );
   }
 
@@ -196,13 +204,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
       imageUrl: imageUrl,
     );
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (product) {
-        emit(WebsiteProductImageUpdated(product));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (product) => emit(WebsiteProductImageUpdated(product)),
     );
   }
 
@@ -215,13 +219,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
 
     final result = await _productRepoImp.migrateAllProductImages();
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (count) {
-        emit(WebsiteProductMigrationCompleted(count));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (count) => emit(WebsiteProductMigrationCompleted(count)),
     );
   }
 
@@ -234,13 +234,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
 
     final result = await _productRepoImp.migrateProductImages(productId);
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (images) {
-        emit(WebsiteProductMigrationProductCompleted(images));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (images) => emit(WebsiteProductMigrationProductCompleted(images)),
     );
   }
   // ============================================================
@@ -252,13 +248,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
 
     final result = await _productRepoImp.updateProduct(product);
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (updatedProduct) {
-        emit(WebsiteProductUpdated(updatedProduct));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (updatedProduct) => emit(WebsiteProductUpdated(updatedProduct)),
     );
   }
   // ============================================================
@@ -270,20 +262,9 @@ class WebsiteProductCubit extends Cubit<WebsiteProductState> {
 
     final result = await _productRepoImp.deleteProduct(productId);
 
-    result.fold(
-      (failure) {
-        emit(WebsiteProductFailure(failure: failure));
-      },
-      (product) {
-        emit(WebsiteProductDeleted(product));
-      },
+    await _emitResultAndRefresh(
+      result,
+      (product) => emit(WebsiteProductDeleted(product)),
     );
-  }
-
-  @override
-  Future<void> close() async {
-    await _subscription?.cancel();
-
-    return super.close();
   }
 }

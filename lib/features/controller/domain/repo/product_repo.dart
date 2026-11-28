@@ -12,9 +12,9 @@ abstract class WebProductRepository {
     required WebProductModel product,
   });
 
-  Stream<Either<Failure, List<WebCategoryModel>>> fetchCategories();
+  Future<Either<Failure, List<WebCategoryModel>>> fetchCategories();
 
-  Stream<Either<Failure, List<WebProductModel>>> getProductsByCategory(
+  Future<Either<Failure, List<WebProductModel>>> getProductsByCategory(
     String categoryId,
   );
 
