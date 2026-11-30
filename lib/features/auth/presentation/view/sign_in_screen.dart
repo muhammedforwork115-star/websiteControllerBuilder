@@ -8,6 +8,8 @@ import 'package:website_controller/features/auth/presentation/view/widgets/sign_
 class SigninScreen extends StatelessWidget {
   const SigninScreen({super.key});
 
+  static const String routeName = 'SigninScreen';
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(

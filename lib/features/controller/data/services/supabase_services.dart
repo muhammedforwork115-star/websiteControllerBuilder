@@ -15,6 +15,13 @@ class SupabaseServices {
 
   final Dio _dio = Dio();
   static Future<void> supabaseIntial() async {
+    try {
+      Supabase.instance;
+      return;
+    } catch (_) {
+      // Supabase is not initialized yet.
+    }
+
     await Supabase.initialize(
       url: HelperConstants.supabaseUrl,
       publishableKey: HelperConstants.supabaseKey,

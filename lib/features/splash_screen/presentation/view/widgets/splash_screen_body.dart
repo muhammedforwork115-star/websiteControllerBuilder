@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
 import 'package:website_controller/core/assets.dart';
 import 'package:website_controller/core/widgets/controller_scaffold_screen.dart';
+import 'package:website_controller/features/auth/presentation/view/sign_in_screen.dart';
 import 'package:website_controller/features/splash_screen/presentation/view_model/google_auth/google_auth_cubit.dart';
 import 'package:website_controller/features/splash_screen/presentation/view_model/google_auth/google_auth_state.dart';
 
@@ -23,7 +24,10 @@ class _SplashScreenBodyState extends State<SplashScreenBody> {
   Future<void> _checkAuthentication() async {
     final cubit = context.read<GoogleAuthCubit>();
 
-    await cubit.autoSignIn();
+    await cubit.autoSignIn().timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => false,
+    );
 
     if (!mounted) return;
 
@@ -36,6 +40,10 @@ class _SplashScreenBodyState extends State<SplashScreenBody> {
         context,
         ControllerScaffoldScreen.routeName,
       );
+    } else if (cubit.state is GoogleAuthUnauthenticated ||
+        cubit.state is GoogleAuthError ||
+        cubit.state is GoogleAuthLoading) {
+      Navigator.pushReplacementNamed(context, SigninScreen.routeName);
     }
   }
 

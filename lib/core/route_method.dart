@@ -7,6 +7,7 @@ import 'package:website_controller/features/controller/presentation/views/update
 import 'package:website_controller/core/widgets/controller_scaffold_screen.dart';
 
 import 'package:website_controller/features/splash_screen/presentation/view/splash_screen.dart';
+import 'package:website_controller/features/auth/presentation/view/sign_in_screen.dart';
 
 Route<dynamic>? onGenerateRoute(RouteSettings settings) {
   switch (settings.name) {
@@ -19,6 +20,8 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
       );
     case SplashScreen.routeName:
       return MaterialPageRoute(builder: (context) => const SplashScreen());
+    case SigninScreen.routeName:
+      return MaterialPageRoute(builder: (context) => const SigninScreen());
 
     case CategoryScreen.id:
       return MaterialPageRoute(

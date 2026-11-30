@@ -26,7 +26,11 @@ class SigninScreenBody extends StatelessWidget {
         if (state is GoogleAnalyticsLoading) {
           return const LoadingCard();
         } else if (state is GoogleAnalyticsError) {
-          return const ErrorCard();
+          return ErrorCard(
+            message: state.message,
+            onRetry: () =>
+                context.read<GoogleAnalyticsCubit>().startAnalytics(),
+          );
         } else {
           return const SigninCard();
         }

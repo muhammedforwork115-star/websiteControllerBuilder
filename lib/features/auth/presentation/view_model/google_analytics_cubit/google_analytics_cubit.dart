@@ -1,12 +1,10 @@
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:website_controller/core/services/google_analytics_services.dart';
 
 import 'google_analytics_state.dart';
 
 class GoogleAnalyticsCubit extends Cubit<GoogleAnalyticsState> {
-  GoogleAnalyticsCubit(this._service)
-      : super(const GoogleAnalyticsInitial());
+  GoogleAnalyticsCubit(this._service) : super(const GoogleAnalyticsInitial());
 
   final GoogleAnalyticsService _service;
 
@@ -14,8 +12,7 @@ class GoogleAnalyticsCubit extends Cubit<GoogleAnalyticsState> {
 
   // Start analytics after authentication.
   Future<void> startAnalytics() async {
-    if (state is GoogleAnalyticsLoaded ||
-        state is GoogleAnalyticsLoading) {
+    if (state is GoogleAnalyticsLoaded || state is GoogleAnalyticsLoading) {
       return;
     }
 
@@ -31,9 +28,7 @@ class GoogleAnalyticsCubit extends Cubit<GoogleAnalyticsState> {
     emit(const GoogleAnalyticsLoading());
 
     try {
-      final data = await _service.fetchAnalytics(
-        allowInteractiveSignIn: false,
-      );
+      final data = await _service.fetchAnalytics(allowInteractiveSignIn: true);
 
       if (isClosed || requestId != _requestId) return;
 
@@ -46,16 +41,16 @@ class GoogleAnalyticsCubit extends Cubit<GoogleAnalyticsState> {
     } catch (error) {
       if (isClosed || requestId != _requestId) return;
 
-      emit(
-        GoogleAnalyticsError(
-          message: _userFriendlyError(error),
-        ),
-      );
+      emit(GoogleAnalyticsError(message: _userFriendlyError(error)));
     }
   }
 
   String _userFriendlyError(Object error) {
     final message = error.toString();
+
+    if (message.contains('Google authentication required')) {
+      return 'Google sign-in was cancelled. Please try again.';
+    }
 
     if (message.contains('SERVICE_DISABLED')) {
       return 'Google Analytics Data API is disabled. '
@@ -79,7 +74,7 @@ class GoogleAnalyticsCubit extends Cubit<GoogleAnalyticsState> {
       return 'Too many requests.';
     }
 
-    return 'Something went wrong';
+    return message;
   }
 
   @override

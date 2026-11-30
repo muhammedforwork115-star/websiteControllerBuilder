@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:website_controller/features/auth/repo/auth_repo_imp.dart';
 
@@ -13,7 +15,10 @@ class GoogleAuthCubit extends Cubit<GoogleAuthState> {
     emit(const GoogleAuthLoading());
 
     try {
-      final isSignedIn = await _authRepoImp.tryAutoSignIn();
+      final isSignedIn = await _authRepoImp.tryAutoSignIn().timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => false,
+      );
 
       if (isSignedIn) {
         emit(const GoogleAuthAuthenticated());

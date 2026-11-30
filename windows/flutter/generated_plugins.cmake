@@ -7,6 +7,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   firebase_core
   cloud_firestore
+  flutter_secure_storage_windows
   url_launcher_windows
 )
 

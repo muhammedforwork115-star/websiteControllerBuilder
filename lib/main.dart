@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
@@ -17,14 +19,29 @@ import 'package:window_manager/window_manager.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await SupabaseServices.supabaseIntial();
-  await HiveServices.hiveInitial();
+  await _initializeWithTimeout(
+    'Firebase',
+    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+  );
+  await _initializeWithTimeout('Supabase', SupabaseServices.supabaseIntial());
+  await _initializeWithTimeout('Hive', HiveServices.hiveInitial());
   configureDependencies();
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS)) {
     configureWindowsWindow();
   }
   runApp(const MyApp());
+}
+
+Future<void> _initializeWithTimeout(String name, Future<void> future) async {
+  try {
+    await future.timeout(const Duration(seconds: 8));
+  } on TimeoutException {
+    debugPrint('$name initialization timed out; continuing startup');
+  } catch (error) {
+    debugPrint('$name initialization failed: $error');
+  }
 }
 
 void configureWindowsWindow() {
@@ -34,7 +51,7 @@ void configureWindowsWindow() {
   }
 
   window.title = 'Website Controller';
-  window.minimumSize = const Size(800, 600).toNative();
+  window.minimumSize = const Size(1000, 600).toNative();
   window.maximumSize = const Size(1600, 1000).toNative();
   window.setSize(const Size(1200, 800).toNative(), false);
   window.center();
